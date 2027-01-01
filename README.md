@@ -4,7 +4,7 @@
 
 ## 配置
 
-编辑 `/var/mobile/Library/AirBanner7/banner.json`，保存后在下一条横幅验证。安装时保留已有配置。默认选择日历和照片。仅 apps 中匹配的应用使用自定义样式，其他应用沿用系统样式。
+编辑 `/var/mobile/Library/AirBanner7/config.json`，保存后在下一条横幅验证。安装时保留已有配置。默认选择日历和照片。仅 apps 中匹配的应用使用自定义样式，其他应用沿用系统样式。
 
 ```json
 {

@@ -98,7 +98,7 @@ static NSString *GetBannerLogPath(void) {
 }
 
 static NSString *GetBannerJsonPath(void) {
-    return [GetBannerDirPath() stringByAppendingPathComponent:@"banner.json"];
+    return [GetBannerDirPath() stringByAppendingPathComponent:@"config.json"];
 }
 
 static double ClampBannerRatio(double r) {
@@ -204,7 +204,7 @@ static void ReloadBannerConfigFromDiskIfChanged(void) {
     NSError *readErr = nil;
     NSData *data = [NSData dataWithContentsOfFile:jsonPath options:0 error:&readErr];
     if (!data) {
-        TweakAppendLog([NSString stringWithFormat:@"Failed to read banner.json at %@ (%@); keeping previous config",
+        TweakAppendLog([NSString stringWithFormat:@"Failed to read config.json at %@ (%@); keeping previous config",
                         jsonPath, readErr.localizedDescription ?: @"unknown error"]);
         gBannerJsonAttempted = YES;
         gBannerJsonMtime = st.st_mtime;
@@ -214,7 +214,7 @@ static void ReloadBannerConfigFromDiskIfChanged(void) {
     NSError *jsonErr = nil;
     id parsed = [NSJSONSerialization JSONObjectWithData:data options:0 error:&jsonErr];
     if (jsonErr || ![parsed isKindOfClass:[NSDictionary class]]) {
-        TweakAppendLog([NSString stringWithFormat:@"Invalid banner.json at %@ (%@); keeping previous config",
+        TweakAppendLog([NSString stringWithFormat:@"Invalid config.json at %@ (%@); keeping previous config",
                         jsonPath, jsonErr.localizedDescription ?: @"root is not a JSON object"]);
         gBannerJsonAttempted = YES;
         gBannerJsonMtime = st.st_mtime;

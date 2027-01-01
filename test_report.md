@@ -19,3 +19,7 @@
 - [4a1a5e3 的 Actions 记录](https://github.com/rarnhe/air-banner-7/actions/runs/53123221888) 三项通过。Ubuntu 覆盖 GCC、Clang、ASan、UBSan 和 TypeScript，Windows 覆盖主机脚本与类型检查，Theos 编译和包校验通过。DEB 仅允许横幅动态库、过滤 plist、守护进程和启动 plist 四个文件。
 - 在临时目录运行 postinst 的初始化片段，首次生成关闭状态和两条应用规则。修改配置并开启后再次执行，两份文件均保留。此项未执行设备端 launchctl 或 SpringBoard 重启。
 - 移除旧角标及卸载限制后，本地 npm test 与 git diff --check 通过。最终提交的两个测试轨道可在 [PR #1 检查](https://github.com/rarnhe/air-banner-7/pull/1/checks) 核对。
+
+## 配置文件更名
+
+统一使用 `config.json`，同步运行时读取、安装初始化、权限、包校验和 README；新增路径一致性及旧文件名排除断言。配置结构不变，不自动迁移旧文件。最终测试结果以本次提交的 GitHub Actions 为准。

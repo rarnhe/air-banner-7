@@ -307,6 +307,11 @@ function assertProtocolAlignment(): void {
   assert.deepEqual(fs.readdirSync(SRC_DIR, {withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name).sort(), ['banner','daemon']);
   const tweak = readText('src/banner/Tweak.m');
   const daemon = readText('src/daemon/main.m');
+  assert.ok(tweak.includes('@"config.json"'));
+  assert.ok(readText('scripts/build.sh').includes(m.runtimeDir + '/config.json'));
+  assert.ok(readText('scripts/verify-packages.ts').includes(m.runtimeDir + '/config.json'));
+  for (const source of [tweak, readText('scripts/build.sh'), readText('scripts/verify-packages.ts')]) assert.ok(!source.includes('banner' + '.json'));
+
   for (const source of [tweak, daemon]) {
     assert.ok(source.includes(m.runtimeDir));
     for (const event of ['toggle', 'state']) assert.ok(source.includes(m.notifyPrefix + '.' + event));

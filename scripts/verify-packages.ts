@@ -483,7 +483,7 @@ function verifyDeb(): void {
     assert.ok(postinstText.includes('export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"'), 'DEBIAN/postinst missing explicit PATH');
     assert.ok(!postinstText.includes('/bin/launchctl'), 'DEBIAN/postinst must not hardcode /bin/launchctl');
     assert.ok(postinstText.includes('/var/mobile/Library/AirBanner7/state'), 'DEBIAN/postinst missing /var/mobile/Library/AirBanner7/state initialization');
-    assert.ok(postinstText.includes('/var/mobile/Library/AirBanner7/banner.json'), 'DEBIAN/postinst missing /var/mobile/Library/AirBanner7/banner.json initialization');
+    assert.ok(postinstText.includes('/var/mobile/Library/AirBanner7/config.json'), 'DEBIAN/postinst missing /var/mobile/Library/AirBanner7/config.json initialization');
     const jsonMatch = /<<'JSON_EOF'\r?\n([\s\S]*?)\r?\nJSON_EOF/.exec(postinstText);
     assert.ok(jsonMatch, 'DEBIAN/postinst missing JSON_EOF heredoc');
     const defaultBannerJson = JSON.parse(jsonMatch[1]) as {
@@ -496,8 +496,8 @@ function verifyDeb(): void {
     assert.equal(defaultBannerJson.apps?.['com.apple.mobilecal']?.show_title, true);
     assert.equal(defaultBannerJson.apps?.['com.apple.mobileslideshow']?.font_size, 5);
     assert.ok(
-      postinstText.includes('chmod 0644 /var/mobile/Library/AirBanner7/state /var/mobile/Library/AirBanner7/banner.json'),
-      'DEBIAN/postinst missing 0644 permission for banner.json'
+      postinstText.includes('chmod 0644 /var/mobile/Library/AirBanner7/state /var/mobile/Library/AirBanner7/config.json'),
+      'DEBIAN/postinst missing 0644 permission for config.json'
     );
     assert.ok(postinstText.includes('chown root:wheel'), 'DEBIAN/postinst missing chown root:wheel');
     assert.ok(postinstText.includes('launchctl load -w /Library/LaunchDaemons/com.airbanner7.daemon.plist'), 'DEBIAN/postinst missing LaunchDaemon load');

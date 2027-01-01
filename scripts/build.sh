@@ -233,8 +233,8 @@ if [ ! -f /var/mobile/Library/AirBanner7/state ]; then
     printf "0" > /var/mobile/Library/AirBanner7/state
 fi
 
-if [ ! -f /var/mobile/Library/AirBanner7/banner.json ]; then
-    cat > /var/mobile/Library/AirBanner7/banner.json <<'JSON_EOF'
+if [ ! -f /var/mobile/Library/AirBanner7/config.json ]; then
+    cat > /var/mobile/Library/AirBanner7/config.json <<'JSON_EOF'
 {
   "banner": {
     "top_offset_ratio": 0.9,
@@ -255,7 +255,7 @@ fi
 
 chown -R mobile:mobile /var/mobile/Library/AirBanner7 2>/dev/null || true
 chmod 0755 /var/mobile/Library/AirBanner7 2>/dev/null || true
-chmod 0644 /var/mobile/Library/AirBanner7/state /var/mobile/Library/AirBanner7/banner.json 2>/dev/null || true
+chmod 0644 /var/mobile/Library/AirBanner7/state /var/mobile/Library/AirBanner7/config.json 2>/dev/null || true
 chown root:wheel \
     /Library/LaunchDaemons/com.airbanner7.daemon.plist \
     /usr/local/bin/airbanner7d \
