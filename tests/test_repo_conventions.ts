@@ -292,6 +292,10 @@ function assertAppIconsValid(): void {
     const iconPath = path.join(resDir, iconName);
     assert.ok(fs.existsSync(iconPath) && fs.statSync(iconPath).isFile(), `Missing icon: Resources/${iconName}`);
     const data = fs.readFileSync(iconPath);
+    if (iconName.startsWith("Icon-On-")) {
+      const off = fs.readFileSync(path.join(resDir, iconName.replace("Icon-On-", "Icon-")));
+      assert.ok(!data.equals(off), `${iconName}: identical on and off icons`);
+    }
     assert.ok(data.length >= 24 && data.subarray(0, 8).equals(pngSig), `Invalid PNG magic: Resources/${iconName}`);
     const chunkLen = data.readUInt32BE(8);
     const chunkType = data.subarray(12, 16).toString('ascii');

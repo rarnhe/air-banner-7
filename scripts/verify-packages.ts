@@ -348,6 +348,8 @@ function verifyIpa(): void {
   for (const [iconName, expectedDim] of Object.entries(EXPECTED_ICONS)) {
     const iconBuf = readZipEntryBuffer(zipBuf, entries, `Payload/AirBanner7.app/${iconName}`);
     const dims = parsePngDimensions(iconBuf);
+    const source = fs.readFileSync(path.join(REPO_ROOT, "Resources", iconName));
+    assert.ok(iconBuf.equals(source), `IPA icon differs from Resources/${iconName}`);
     assert.deepEqual(dims, expectedDim, `${iconName}: expected ${expectedDim.join('x')}, got ${dims.join('x')}`);
   }
 

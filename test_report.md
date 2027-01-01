@@ -23,3 +23,9 @@
 ## 配置文件更名
 
 统一使用 `config.json`，同步运行时读取、安装初始化、权限、包校验和 README；新增路径一致性及旧文件名排除断言。配置结构不变，不自动迁移旧文件。最终测试结果以本次提交的 GitHub Actions 为准。
+
+## 主屏幕图标与使用说明
+
+- 本地 Node 24 的 `npm test`、`bash -n scripts/build.sh` 和 `git diff --check` 通过。README 的 JSON 示例与安装脚本初始化内容逐项一致，图标链接均可解析。
+- 两套共 10 个 PNG 沿用原文件名和尺寸。已查看 152 和 40 像素预览，未激活为举杆小人，激活为下落石板、断竹和逃离的脚。主机测试新增同尺寸开关图标不能完全相同的检查。
+- 构建轨新增 IPA 内每个 PNG 与 Resources 原文件逐字节比对。结果见 [当前 PR 检查](https://github.com/rarnhe/air-banner-7/pull/1/checks)。设备端的圆角遮罩、图标缓存和实际切换仍需真机验证。
