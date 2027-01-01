@@ -330,7 +330,7 @@ function assertProtocolAlignment(): void {
     assert.ok(make.includes('= ' + m.archs));
   }
   assert.deepEqual(asDict(readPlist('src/banner/' + m.tweakName + '.plist').Filter, 'Filter'), {Bundles:['com.apple.springboard']});
-  assert.doesNotMatch(tweak, /SBAlertItemsController|BBServer|BBLocalStore|notify\.plist/);
+  assert.doesNotMatch(tweak, /SBAlertItemsController|BBServer|BBLocalStore|allowsUninstall|badgeNumberOrString|notify\.plist/);
 }
 
 function main(): void {
