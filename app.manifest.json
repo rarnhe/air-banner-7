@@ -6,7 +6,7 @@
   "bundleId": "com.local.airbanner7",
   "daemonName": "airbanner7d",
   "daemonLabel": "com.airbanner7.daemon",
-  "tweakName": "AirBanner7IM",
+  "tweakName": "AirBanner7",
   "notifyPrefix": "com.local.airbanner7",
   "runtimeDir": "/var/mobile/Library/AirBanner7",
   "minIosVersion": "7.0",
