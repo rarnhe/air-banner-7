@@ -510,6 +510,9 @@ function verifyDeb(): void {
     assert.ok(prermText.includes('launchctl unload /Library/LaunchDaemons/com.airbanner7.daemon.plist'), 'DEBIAN/prerm missing LaunchDaemon unload');
 
     const dataModes = parseTarListingModes(dataListing);
+    // The four mandatory entries below must be the entire non-directory payload.
+    const payload = [...dataModes].filter(([, mode]) => !mode.startsWith('d'));
+    assert.equal(payload.length, 4, 'Unexpected DEB payload: ' + payload.map(([name]) => name).join(', '));
     assertArchiveMode(dataModes, './Library/MobileSubstrate/DynamicLibraries/AirBanner7.dylib', '-rwxr-xr-x');
     assertArchiveMode(dataModes, './Library/MobileSubstrate/DynamicLibraries/AirBanner7.plist', '-rw-r--r--');
     assertArchiveMode(dataModes, './usr/local/bin/airbanner7d', '-rwxr-xr-x');

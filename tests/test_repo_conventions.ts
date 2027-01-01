@@ -313,7 +313,17 @@ function assertProtocolAlignment(): void {
   }
   assert.ok(readText('src/main.m').includes(m.notifyPrefix + '.toggle'));
   assert.ok(readText('src/banner/Makefile').includes('TWEAK_NAME = ' + m.tweakName));
-  assert.ok(readText('src/control').includes('Description: ' + m.description));
+  const control = readText('src/control').split(/\r?\n/);
+  for (const [key, value] of Object.entries({
+    Package: m.bundleId, Name: m.name, Version: m.version, Description: m.description
+  })) assert.ok(control.includes(key + ': ' + value));
+  const app = readPlist('Resources/Info.plist');
+  assert.equal(app.CFBundleName, m.defaultTitle);
+  assert.equal(app.CFBundleShortVersionString, m.version);
+  assert.ok(tweak.includes(m.bundleId));
+  assert.ok(readText('src/daemon/Makefile').includes('TOOL_NAME = ' + m.daemonName));
+  assert.ok(readText('src/Makefile').includes('SUBPROJECTS += daemon banner'));
+  assert.doesNotMatch(daemon, /socket\s*\(|listen\s*\(|connect\s*\(/);
   for (const dir of ['src','src/banner','src/daemon']) {
     const make = readText(dir + '/Makefile');
     assert.ok(make.includes('iphone:clang:' + m.sdkVersion + ':' + m.minIosVersion));

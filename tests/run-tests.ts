@@ -34,9 +34,8 @@ function runNodeScript(scriptPath: string): number {
 }
 
 function runOnUnix(conventionsOnly: boolean): number {
-  if (conventionsOnly) {
-    return runNodeScript(path.join(REPO_ROOT, 'tests', 'test_repo_conventions.ts'));
-  }
+  const result = runNodeScript(path.join(REPO_ROOT, 'tests', 'test_repo_conventions.ts'));
+  if (conventionsOnly || result !== 0) return result;
   const res = spawnSync('make', ['-C', path.join(REPO_ROOT, 'tests'), 'test'], {
     cwd: REPO_ROOT,
     stdio: 'inherit',

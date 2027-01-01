@@ -6,6 +6,7 @@
 #import <objc/runtime.h>
 #include <substrate.h>
 #include <notify.h>
+#include <dlfcn.h>
 #include <sys/stat.h>
 #include <stdlib.h>
 #include <string.h>
@@ -517,7 +518,7 @@ static void ReloadBannerIconFromModel(void) {
     });
 }
 
-static void HandleBannerToggle(id icon) {
+static void HandleBannerToggle(void) {
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
     if (now - gLastToggleAt < 0.25) {
         return;
@@ -525,14 +526,6 @@ static void HandleBannerToggle(id icon) {
     gLastToggleAt = now;
 
     notify_post(kNotifyToggle);
-    BOOL nextState = !gEnabled;
-    AudioServicesPlaySystemSound(nextState != 0 ? 1104 : 1105);
-    if (icon) {
-        ReloadIconObject(icon);
-    } else {
-        ReloadBannerIconFromModel();
-    }
-
 }
 
 /* ==================== Icon & Launch Hooks (No-UI Toggle) ==================== */
@@ -549,7 +542,7 @@ static UIImage *hook_SBApplicationIcon_generateIconImage(id self, SEL _cmd, int 
 
 static void hook_SBApplicationIcon_launchFromLocation(id self, SEL _cmd, int location) {
     if (IsBannerIcon(self)) {
-        HandleBannerToggle(self);
+        HandleBannerToggle();
         return;
     }
     if (orig_SBApplicationIcon_launchFromLocation) {
@@ -559,7 +552,7 @@ static void hook_SBApplicationIcon_launchFromLocation(id self, SEL _cmd, int loc
 
 static void hook_SBApplicationIcon_launchFromLocationContext(id self, SEL _cmd, int location, id context) {
     if (IsBannerIcon(self)) {
-        HandleBannerToggle(self);
+        HandleBannerToggle();
         return;
     }
     if (orig_SBApplicationIcon_launchFromLocationContext) {
@@ -639,7 +632,7 @@ static void hook_SBIconController_iconTapped(id self, SEL _cmd, id iconView) {
             if ([iconView respondsToSelector:@selector(setHighlighted:)]) {
                 [iconView setHighlighted:NO];
             }
-            HandleBannerToggle(icon);
+            HandleBannerToggle();
             return;
         }
     }
@@ -650,7 +643,7 @@ static void hook_SBIconController_iconTapped(id self, SEL _cmd, id iconView) {
 
 static void hook_SBIconController_launchIcon(id self, SEL _cmd, id icon) {
     if (IsBannerIcon(icon)) {
-        HandleBannerToggle(icon);
+        HandleBannerToggle();
         return;
     }
     if (orig_SBIconController_launchIcon) {
@@ -660,7 +653,7 @@ static void hook_SBIconController_launchIcon(id self, SEL _cmd, id icon) {
 
 static void hook_SBUIController_activateApplicationAnimated(id self, SEL _cmd, id app) {
     if (IsBannerApplication(app)) {
-        HandleBannerToggle(nil);
+        HandleBannerToggle();
         return;
     }
     if (orig_SBUIController_activateApplicationAnimated) {
@@ -1867,7 +1860,10 @@ static void AirBanner7Init(void) {
     ab7_banner_config_init(&gBannerConfig);
     gEnabled = ReadDiskState();
     notify_register_dispatch(kNotifyStateSync, &gToggleWatchToken, dispatch_get_main_queue(), ^(int token) {
-        gEnabled = ReadDiskState();
+        BOOL enabled = ReadDiskState();
+        if (enabled == gEnabled) return;
+        gEnabled = enabled;
+        AudioServicesPlaySystemSound(enabled ? 1104 : 1105);
         if (!gEnabled) gActiveBannerMatchesApp = NO;
         ReloadBannerIconFromModel();
     });
