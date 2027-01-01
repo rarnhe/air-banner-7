@@ -158,7 +158,7 @@ for req_cmd in make zip dpkg-deb; do
 done
 
 OUT_DIR="${OUT_DIR:-${REPO_ROOT}/dist}"
-BUILD_ROOT="$(mktemp -d /tmp/airimessage7-build.XXXXXX)"
+BUILD_ROOT="$(mktemp -d /tmp/airbanner7-build.XXXXXX)"
 trap 'rm -rf "${BUILD_ROOT}"' EXIT
 
 STAGE_SRC="${BUILD_ROOT}/src"
@@ -173,7 +173,7 @@ find "${STAGE_SRC}" -type f \( -name "Makefile" -o -name "*.mk" -o -name "*.m" -
 
 echo "==> Building iOS 7.0 arm64 targets via Theos (THEOS=${THEOS})..."
 make -C "${STAGE_SRC}" stage \
-    AIRIMESSAGE7_IN_SANDBOX=1 \
+    AIRBANNER7_IN_SANDBOX=1 \
     THEOS="${THEOS}" \
     MESSAGES=yes
 
@@ -183,20 +183,20 @@ if [[ ! -d "${THEOS_STAGE}" ]]; then
     exit 1
 fi
 
-# 1. Package headless .ipa (Payload/AirImessage7.app/)
+# 1. Package headless .ipa (Payload/AirBanner7.app/)
 IPA_WORK="${BUILD_ROOT}/ipa_work"
 mkdir -p "${IPA_WORK}/Payload"
-if [[ ! -d "${THEOS_STAGE}/Applications/AirImessage7.app" ]]; then
-    echo "ERROR: AirImessage7.app missing from staging directory" >&2
+if [[ ! -d "${THEOS_STAGE}/Applications/AirBanner7.app" ]]; then
+    echo "ERROR: AirBanner7.app missing from staging directory" >&2
     exit 1
 fi
 
-cp -a "${THEOS_STAGE}/Applications/AirImessage7.app" "${IPA_WORK}/Payload/AirImessage7.app"
+cp -a "${THEOS_STAGE}/Applications/AirBanner7.app" "${IPA_WORK}/Payload/AirBanner7.app"
 # Ensure all Resources (Info.plist, Icon-*.png, Icon-On-*.png) are present in the app bundle
-cp -a "${STAGE_SRC}/Resources/." "${IPA_WORK}/Payload/AirImessage7.app/"
-chmod 0755 "${IPA_WORK}/Payload/AirImessage7.app/AirImessage7"
+cp -a "${STAGE_SRC}/Resources/." "${IPA_WORK}/Payload/AirBanner7.app/"
+chmod 0755 "${IPA_WORK}/Payload/AirBanner7.app/AirBanner7"
 
-IPA_PATH="${OUT_DIR}/AirImessage7.ipa"
+IPA_PATH="${OUT_DIR}/AirBanner7.ipa"
 rm -f "${IPA_PATH}"
 (
     cd "${IPA_WORK}"
@@ -204,7 +204,7 @@ rm -f "${IPA_PATH}"
 )
 echo "==> Built IPA: ${IPA_PATH}"
 
-# 2. Package jailbreak .deb (MobileSubstrate tweaks + BulletinBoard bundle + daemon + LaunchDaemon plist)
+# 2. Package jailbreak .deb (SpringBoard tweak + daemon + LaunchDaemon plist)
 DEB_WORK="${BUILD_ROOT}/deb_work"
 mkdir -p "${DEB_WORK}/DEBIAN"
 
@@ -213,14 +213,10 @@ rm -rf "${DEB_WORK}/Applications"
 
 # Normalize permissions inside deb staging root
 find "${DEB_WORK}" -type d -exec chmod 0755 {} +
-chmod 0755 "${DEB_WORK}/usr/local/bin/airimessage7d"
-chmod 0755 "${DEB_WORK}/Library/MobileSubstrate/DynamicLibraries/AirImessage7IM.dylib"
-chmod 0644 "${DEB_WORK}/Library/MobileSubstrate/DynamicLibraries/AirImessage7IM.plist"
-chmod 0755 "${DEB_WORK}/Library/MobileSubstrate/DynamicLibraries/AirImessage7SpringBoard.dylib"
-chmod 0644 "${DEB_WORK}/Library/MobileSubstrate/DynamicLibraries/AirImessage7SpringBoard.plist"
-chmod 0755 "${DEB_WORK}/System/Library/BulletinBoardPlugins/AirImessage7Bulletin.bundle/AirImessage7Bulletin"
-chmod 0644 "${DEB_WORK}/System/Library/BulletinBoardPlugins/AirImessage7Bulletin.bundle/Info.plist"
-chmod 0644 "${DEB_WORK}/Library/LaunchDaemons/com.airimessage7.daemon.plist"
+chmod 0755 "${DEB_WORK}/usr/local/bin/airbanner7d"
+chmod 0755 "${DEB_WORK}/Library/MobileSubstrate/DynamicLibraries/AirBanner7.dylib"
+chmod 0644 "${DEB_WORK}/Library/MobileSubstrate/DynamicLibraries/AirBanner7.plist"
+chmod 0644 "${DEB_WORK}/Library/LaunchDaemons/com.airbanner7.daemon.plist"
 
 INSTALLED_SIZE="$(du --exclude=DEBIAN -ks "${DEB_WORK}" | cut -f1)"
 cp -f "${STAGE_SRC}/control" "${DEB_WORK}/DEBIAN/control"
@@ -232,32 +228,13 @@ cat > "${DEB_WORK}/DEBIAN/postinst" <<'EOF'
 set -e
 export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"
 
-# Clean up legacy com.local.imagentbridge daemon, dylibs, and bundle before loading new components
-launchctl unload /Library/LaunchDaemons/com.local.messagebulletindaemon.plist 2>/dev/null || true
-killall -9 message_bulletin_daemon 2>/dev/null || true
-rm -f \
-    /Library/LaunchDaemons/com.local.messagebulletindaemon.plist \
-    /usr/local/bin/message_bulletin_daemon \
-    /Library/MobileSubstrate/DynamicLibraries/ImagentTweak.dylib \
-    /Library/MobileSubstrate/DynamicLibraries/ImagentTweak.plist \
-    /Library/MobileSubstrate/DynamicLibraries/ImagentMessage.dylib \
-    /Library/MobileSubstrate/DynamicLibraries/ImagentMessage.plist
-rm -rf /System/Library/BulletinBoardPlugins/MessageBulletin.bundle
+mkdir -p /var/mobile/Library/AirBanner7
+if [ ! -f /var/mobile/Library/AirBanner7/state ]; then
+    printf "0" > /var/mobile/Library/AirBanner7/state
+fi
 
-mkdir -p /var/mobile/Library/AirImessage7
-if [ ! -f /var/mobile/Library/AirImessage7/state ] && [ -f /var/mobile/MessageBridge/.state ]; then
-    cp -f /var/mobile/MessageBridge/.state /var/mobile/Library/AirImessage7/state 2>/dev/null || true
-fi
-if [ ! -f /var/mobile/Library/AirImessage7/state ]; then
-    printf "0" > /var/mobile/Library/AirImessage7/state
-fi
-if [ -f /var/mobile/Library/AirImessage7/banner.plist ]; then
-    mv -f /var/mobile/Library/AirImessage7/banner.plist /var/mobile/Library/AirImessage7/banner.plist.bak 2>/dev/null || true
-fi
-rm -rf /var/mobile/MessageBridge
-
-if [ ! -f /var/mobile/Library/AirImessage7/banner.json ]; then
-    cat > /var/mobile/Library/AirImessage7/banner.json <<'JSON_EOF'
+if [ ! -f /var/mobile/Library/AirBanner7/banner.json ]; then
+    cat > /var/mobile/Library/AirBanner7/banner.json <<'JSON_EOF'
 {
   "banner": {
     "top_offset_ratio": 0.9,
@@ -265,7 +242,7 @@ if [ ! -f /var/mobile/Library/AirImessage7/banner.json ]; then
     "font_size": 15.0
   },
   "apps": {
-    "com.apple.MobileSMS": {
+    "com.apple.mobilecal": {
       "show_title": true
     },
     "com.apple.mobileslideshow": {
@@ -276,32 +253,22 @@ if [ ! -f /var/mobile/Library/AirImessage7/banner.json ]; then
 JSON_EOF
 fi
 
-chown -R mobile:mobile /var/mobile/Library/AirImessage7 2>/dev/null || true
-chmod 0755 /var/mobile/Library/AirImessage7 2>/dev/null || true
-chmod 0644 /var/mobile/Library/AirImessage7/state /var/mobile/Library/AirImessage7/banner.json 2>/dev/null || true
+chown -R mobile:mobile /var/mobile/Library/AirBanner7 2>/dev/null || true
+chmod 0755 /var/mobile/Library/AirBanner7 2>/dev/null || true
+chmod 0644 /var/mobile/Library/AirBanner7/state /var/mobile/Library/AirBanner7/banner.json 2>/dev/null || true
 chown root:wheel \
-    /Library/LaunchDaemons/com.airimessage7.daemon.plist \
-    /usr/local/bin/airimessage7d \
-    /Library/MobileSubstrate/DynamicLibraries/AirImessage7IM.dylib \
-    /Library/MobileSubstrate/DynamicLibraries/AirImessage7IM.plist \
-    /Library/MobileSubstrate/DynamicLibraries/AirImessage7SpringBoard.dylib \
-    /Library/MobileSubstrate/DynamicLibraries/AirImessage7SpringBoard.plist 2>/dev/null || true
-chown -R root:wheel /System/Library/BulletinBoardPlugins/AirImessage7Bulletin.bundle 2>/dev/null || true
+    /Library/LaunchDaemons/com.airbanner7.daemon.plist \
+    /usr/local/bin/airbanner7d \
+    /Library/MobileSubstrate/DynamicLibraries/AirBanner7.dylib \
+    /Library/MobileSubstrate/DynamicLibraries/AirBanner7.plist 2>/dev/null || true
 chmod 0644 \
-    /Library/LaunchDaemons/com.airimessage7.daemon.plist \
-    /Library/MobileSubstrate/DynamicLibraries/AirImessage7IM.plist \
-    /Library/MobileSubstrate/DynamicLibraries/AirImessage7SpringBoard.plist \
-    /System/Library/BulletinBoardPlugins/AirImessage7Bulletin.bundle/Info.plist 2>/dev/null || true
+    /Library/LaunchDaemons/com.airbanner7.daemon.plist \
+    /Library/MobileSubstrate/DynamicLibraries/AirBanner7.plist 2>/dev/null || true
 chmod 0755 \
-    /usr/local/bin/airimessage7d \
-    /Library/MobileSubstrate/DynamicLibraries/AirImessage7IM.dylib \
-    /Library/MobileSubstrate/DynamicLibraries/AirImessage7SpringBoard.dylib \
-    /System/Library/BulletinBoardPlugins/AirImessage7Bulletin.bundle \
-    /System/Library/BulletinBoardPlugins/AirImessage7Bulletin.bundle/AirImessage7Bulletin 2>/dev/null || true
-launchctl unload /Library/LaunchDaemons/com.airimessage7.daemon.plist 2>/dev/null || true
-launchctl load -w /Library/LaunchDaemons/com.airimessage7.daemon.plist 2>/dev/null || true
-killall -9 imagent 2>/dev/null || true
-killall -9 MobileSMS 2>/dev/null || true
+    /usr/local/bin/airbanner7d \
+    /Library/MobileSubstrate/DynamicLibraries/AirBanner7.dylib 2>/dev/null || true
+launchctl unload /Library/LaunchDaemons/com.airbanner7.daemon.plist 2>/dev/null || true
+launchctl load -w /Library/LaunchDaemons/com.airbanner7.daemon.plist 2>/dev/null || true
 if [ -z "${CYDIA:-}" ]; then
     killall -9 SpringBoard 2>/dev/null || true
 fi
@@ -313,7 +280,7 @@ cat > "${DEB_WORK}/DEBIAN/prerm" <<'EOF'
 #!/bin/sh
 set -e
 export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"
-launchctl unload /Library/LaunchDaemons/com.airimessage7.daemon.plist 2>/dev/null || true
+launchctl unload /Library/LaunchDaemons/com.airbanner7.daemon.plist 2>/dev/null || true
 exit 0
 EOF
 chmod 0755 "${DEB_WORK}/DEBIAN/prerm"

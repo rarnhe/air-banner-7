@@ -5,12 +5,11 @@ import net from 'node:net';
 import path from 'node:path';
 import process from 'node:process';
 
-const IPA_FILENAME = 'AirImessage7.ipa';
-const DEB_FILENAME = 'com.local.airimessage7_1.0.0_iphoneos-arm.deb';
+const IPA_FILENAME = 'AirBanner7.ipa';
+const DEB_FILENAME = 'com.local.airbanner7_1.0.0_iphoneos-arm.deb';
 const LIBIMOBILEDEVICE_DIRNAME = 'libimobiledevice.1.2.1-r1122-win-x64';
-const LEGACY_IPA_BUNDLE_ID = 'com.local.imagentbridge';
-export const DEB_PACKAGE_ID = 'com.local.airimessage7';
-const DAEMON_LABEL = 'com.airimessage7.daemon';
+export const DEB_PACKAGE_ID = 'com.local.airbanner7';
+const DAEMON_LABEL = 'com.airbanner7.daemon';
 const IPROXY_PORT = '49227';
 
 type InstallMode = 'both' | 'ipa' | 'deb';
@@ -114,16 +113,6 @@ export function detectSingleDevice(ideviceIdBin: string): string {
 }
 
 function installIpa(ideviceInstallerBin: string, id: string, ipaPath: string): void {
-  console.log(`==> Removing legacy IPA (${LEGACY_IPA_BUNDLE_ID}) if installed on device ${id}...`);
-  const uninstallRes = spawnSync(ideviceInstallerBin, ['-u', id, '-U', LEGACY_IPA_BUNDLE_ID], {
-    encoding: 'utf8'
-  });
-  if (uninstallRes.error || uninstallRes.status !== 0) {
-    console.log(`[info] Legacy IPA ${LEGACY_IPA_BUNDLE_ID} not present or skipped uninstall (continuing).`);
-  } else {
-    console.log(`[info] Removed legacy IPA ${LEGACY_IPA_BUNDLE_ID}.`);
-  }
-
   console.log(`==> Installing IPA on device ${id}: ${ipaPath}`);
   const res = spawnSync(ideviceInstallerBin, ['-u', id, '-i', ipaPath], {
     encoding: 'utf8'
@@ -195,7 +184,7 @@ function waitForPort(host: string, port: number, iproxyExitPromise: Promise<numb
 
 async function installDeb(iproxyBin: string, id: string, debPath: string): Promise<void> {
   const remote =
-    'export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"; set -e; umask 077; pkg=$(mktemp /tmp/airimessage7.XXXXXX); trap \'rm -f "$pkg"\' EXIT; cat > "$pkg"; dpkg -i "$pkg"; dpkg-query -W -f=\'${Status}\\n\' ' +
+    'export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"; set -e; umask 077; pkg=$(mktemp /tmp/airbanner7.XXXXXX); trap \'rm -f "$pkg"\' EXIT; cat > "$pkg"; dpkg -i "$pkg"; dpkg-query -W -f=\'${Status}\\n\' ' +
     DEB_PACKAGE_ID +
     ' | grep -Fx "install ok installed"; launchctl list | grep -F ' +
     DAEMON_LABEL;

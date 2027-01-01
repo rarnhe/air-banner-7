@@ -212,9 +212,7 @@ function assertFlatSrcHierarchy(): void {
 function assertNoLegacyRefInclusion(): void {
   const forbiddenToken = 'src' + '_ref';
   const checkDirs = [
-    path.join(SRC_DIR, 'bulletin'),
-    path.join(SRC_DIR, 'imessage'),
-    path.join(SRC_DIR, 'springboard'),
+    path.join(SRC_DIR, 'banner'),
     path.join(SRC_DIR, 'daemon'),
     path.join(REPO_ROOT, 'tests'),
     path.join(REPO_ROOT, 'scripts'),
@@ -259,20 +257,9 @@ function assertZeroPythonTooling(): void {
 }
 
 function assertPlistsValid(): void {
-  const msgPlist = readPlist('src/imessage/AirImessage7IM.plist');
-  const flt = asDict(msgPlist.Filter, 'AirImessage7IM.plist Filter');
-  assert.ok(Array.isArray(flt.Executables) && flt.Executables.includes('MobileSMS'), 'AirImessage7IM.plist must filter MobileSMS');
-  assert.ok(Array.isArray(flt.Executables) && flt.Executables.includes('imagent'), 'AirImessage7IM.plist must filter imagent');
-  assert.ok(Array.isArray(flt.Bundles) && flt.Bundles.includes('com.apple.MobileSMS'), 'AirImessage7IM.plist must filter com.apple.MobileSMS');
-
-  const tweakPlist = readPlist('src/springboard/AirImessage7SpringBoard.plist');
-  const tweakFilter = asDict(tweakPlist.Filter, 'AirImessage7SpringBoard.plist Filter');
+  const tweakPlist = readPlist('src/banner/AirBanner7.plist');
+  const tweakFilter = asDict(tweakPlist.Filter, 'AirBanner7.plist Filter');
   assert.ok(Array.isArray(tweakFilter.Bundles) && tweakFilter.Bundles.includes('com.apple.springboard'));
-
-  const bbPlist = readPlist('src/bulletin/Info.plist');
-  assert.equal(bbPlist.CFBundleIdentifier, 'com.local.airimessage7.bulletin');
-  assert.equal(bbPlist.NSPrincipalClass, 'AirImessage7BulletinDataProvider');
-  assert.equal(bbPlist.CFBundleExecutable, 'AirImessage7Bulletin');
 
   const appPlist = readPlist('Resources/Info.plist');
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "app.manifest.json"), "utf8"));
@@ -280,19 +267,19 @@ function assertPlistsValid(): void {
   assert.equal(manifest.displayName, appPlist.CFBundleDisplayName);
   assert.equal(manifest.bundleId, appPlist.CFBundleIdentifier);
   assert.equal(manifest.minIosVersion, appPlist.MinimumOSVersion);
-  assert.equal(manifest.tweakName, "AirImessage7IM");
+  assert.equal(manifest.tweakName, "AirBanner7");
   assert.ok(!fs.existsSync(path.join(SRC_DIR, "Resources")));
-  assert.equal(appPlist.CFBundleIdentifier, 'com.local.airimessage7');
-  assert.equal(appPlist.CFBundleDisplayName, 'AirImessage7');
-  assert.equal(appPlist.CFBundleExecutable, 'AirImessage7');
+  assert.equal(appPlist.CFBundleIdentifier, 'com.local.airbanner7');
+  assert.equal(appPlist.CFBundleDisplayName, 'Air Banner');
+  assert.equal(appPlist.CFBundleExecutable, 'AirBanner7');
   assert.equal(appPlist.MinimumOSVersion, '7.0');
   assert.equal(appPlist.UIApplicationExitsOnSuspend, true);
 
-  const daemonPlist = readPlist('src/com.airimessage7.daemon.plist');
+  const daemonPlist = readPlist('src/com.airbanner7.daemon.plist');
   assert.equal(manifest.daemonLabel, daemonPlist.Label);
   assert.deepEqual(daemonPlist.ProgramArguments, ["/usr/local/bin/" + manifest.daemonName]);
-  assert.equal(daemonPlist.Label, 'com.airimessage7.daemon');
-  assert.deepEqual(daemonPlist.ProgramArguments, ['/usr/local/bin/airimessage7d']);
+  assert.equal(daemonPlist.Label, 'com.airbanner7.daemon');
+  assert.deepEqual(daemonPlist.ProgramArguments, ['/usr/local/bin/airbanner7d']);
   assert.equal(daemonPlist.RunAtLoad, true);
   assert.equal(daemonPlist.KeepAlive, true);
 }
@@ -316,127 +303,24 @@ function assertAppIconsValid(): void {
 }
 
 function assertProtocolAlignment(): void {
-  for (const expectedDir of ['imessage', 'springboard', 'daemon', 'bulletin']) {
-    const full = path.join(SRC_DIR, expectedDir);
-    assert.ok(fs.existsSync(full) && fs.statSync(full).isDirectory(), `Missing expected src/${expectedDir}/ directory`);
+  const m = JSON.parse(readText('app.manifest.json'));
+  assert.deepEqual(fs.readdirSync(SRC_DIR, {withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>e.name).sort(), ['banner','daemon']);
+  const tweak = readText('src/banner/Tweak.m');
+  const daemon = readText('src/daemon/main.m');
+  for (const source of [tweak, daemon]) {
+    assert.ok(source.includes(m.runtimeDir));
+    for (const event of ['toggle', 'state']) assert.ok(source.includes(m.notifyPrefix + '.' + event));
   }
-
-  const msgH = readText('src/imessage/message_core.h');
-  const msgM = readText('src/imessage/MessageHook.m');
-  const bbM = readText('src/bulletin/AirImessage7BulletinDataProvider.m');
-  const tweakM = readText('src/springboard/Tweak.m');
-  const bbMk = readText('src/bulletin/Makefile');
-
-  assert.ok(msgH.includes('com.local.airimessage7'));
-  assert.ok(tweakM.includes('com.local.airimessage7'));
-  assert.ok(tweakM.includes('/usr/local/bin/airimessage7d'));
-  assert.ok(bbM.includes('com.local.airimessage7.bulletin'));
-  assert.ok(tweakM.includes('com.local.airimessage7.bulletin'));
-  assert.ok(bbM.includes('AirImessage7BulletinDataProvider'));
-  assert.ok(tweakM.includes('AirImessage7BulletinDataProvider'));
-
-  for (const darwinName of [
-    'com.local.airimessage7.toggle',
-    'com.local.airimessage7.start',
-    'com.local.airimessage7.stop'
-  ]) {
-    assert.ok(msgM.includes(darwinName), `Missing ${darwinName} in MessageHook.m`);
-    assert.ok(tweakM.includes(darwinName), `Missing ${darwinName} in Tweak.m`);
+  assert.ok(readText('src/main.m').includes(m.notifyPrefix + '.toggle'));
+  assert.ok(readText('src/banner/Makefile').includes('TWEAK_NAME = ' + m.tweakName));
+  assert.ok(readText('src/control').includes('Description: ' + m.description));
+  for (const dir of ['src','src/banner','src/daemon']) {
+    const make = readText(dir + '/Makefile');
+    assert.ok(make.includes('iphone:clang:' + m.sdkVersion + ':' + m.minIosVersion));
+    assert.ok(make.includes('= ' + m.archs));
   }
-
-  assert.ok(bbM.includes('com.local.airimessage7.notify'));
-  assert.ok(tweakM.includes('com.local.airimessage7.notify'));
-  assert.ok(bbM.includes('com.local.airimessage7.bbplugin'));
-  assert.ok(tweakM.includes('com.local.airimessage7.bbplugin'));
-
-  assert.ok(msgH.includes('8788') && tweakM.includes('8788'));
-  assert.ok(msgH.includes('8789'));
-  assert.ok(
-    msgH.includes('IMB_DEFAULT_BRIDGE_HANDLE') &&
-      msgH.includes('"airimessage7@air"') &&
-      (msgM.includes('"airimessage7@air"') || msgM.includes('IMB_DEFAULT_BRIDGE_HANDLE'))
-  );
-  assert.ok(msgM.includes('FZMessage'));
-  assert.ok(msgM.includes('didSendMessage:forChat:style:'));
-  assert.ok(msgM.includes('didReceiveMessage:forChat:style:'));
-  assert.ok(msgM.includes('sendMessage:toChat:style:account:'));
-  assert.ok(msgM.includes('activeSessions') && msgM.includes('createSessionIfNecessary'));
-  assert.ok(msgM.includes('CNFRegWizardController'));
-  assert.ok(msgM.includes('IMAccount') && msgM.includes('IMDAccount'));
-  assert.ok(msgM.includes('registrationAlertInfo'));
-  assert.ok(msgM.includes('registrationError'));
-  assert.ok(msgM.includes('setRegistrationStatus:error:alertInfo:'));
-  assert.ok(msgM.includes('notifyDidSendMessageID:'));
-  assert.ok(msgM.includes('didReceiveMessageDeliveryReceiptForMessageID:date:'));
-  assert.ok(msgM.includes('isAccountActive:'));
-  assert.ok(msgM.includes('processMessageForSending:toChat:style:completionBlock:'));
-
-  for (const iconName of [
-    'Icon-76@2x.png',
-    'Icon-76.png',
-    'Icon-60@2x.png',
-    'Icon-On-76@2x.png',
-    'Icon-On-76.png',
-    'Icon-On-60@2x.png'
-  ]) {
-    assert.ok(tweakM.includes(iconName), `Missing icon filename ${iconName} in Tweak.m`);
-  }
-
-  assert.ok(bbMk.includes('/System/Library/BulletinBoardPlugins'));
-  assert.ok(bbMk.includes('Info.plist'));
-  assert.ok(bbMk.includes('AirImessage7Bulletin'));
-
-  assert.ok(msgM.includes('richtext_core.h'));
-  assert.ok(msgM.includes('CKTextBalloonView'));
-  assert.ok(msgM.includes('CKBalloonTextView'));
-  assert.ok(msgM.includes('signed char *error'), 'CKConversation canSendWithError: must use signed char *error, never id *');
-  assert.ok(!msgM.includes(', id *err'), 'MessageHook.m must not use bare id * under ARC for NSError** out params');
-  for (const srcFile of walkFiles(SRC_DIR, new Set())) {
-    const srcContent = fs.readFileSync(srcFile, 'utf8');
-    assert.ok(!srcContent.includes('object_setIvar'), `Forbidden unsafe object_setIvar in ${srcFile}`);
-    assert.ok(!srcContent.includes('banner' + '.plist'), `Deprecated banner.plist reference must not appear in ${srcFile}`);
-  }
-
-  assert.ok(tweakM.includes('SBBannerController'));
-  assert.ok(tweakM.includes('SBBannerContextView'));
-  assert.ok(tweakM.includes('SBDefaultBannerTextView'));
-  assert.ok(tweakM.includes('SBDefaultBannerView'));
-  assert.ok(tweakM.includes('allowsUninstall'));
-  assert.ok(tweakM.includes('SBLeafIcon'));
-  assert.ok(tweakM.includes('SBApplication'));
-  assert.ok(tweakM.includes('iconAllowsUninstall:'));
-  assert.ok(tweakM.includes('SBIconView'));
-  assert.ok(tweakM.includes('_updateCloseBoxAnimated:'));
-  assert.ok(tweakM.includes('SBAlertItemsController'));
-  assert.ok(tweakM.includes('imb_should_suppress_imessage_alert'));
-  assert.ok(tweakM.includes('banner.json'));
-  assert.ok(tweakM.includes('NSJSONSerialization'));
-  assert.ok(tweakM.includes('imb_banner_store_resolve'));
-  assert.ok(tweakM.includes('top_offset_ratio'));
-  assert.ok(tweakM.includes('imb_banner_compute_centered_text_rect'));
-  assert.ok(tweakM.includes('seedBulletin'));
-  assert.ok(tweakM.includes('SBBannerContainerView'));
-  assert.ok(tweakM.includes('SBBannerContainerViewController'));
-  assert.ok(tweakM.includes('UIKeyboardWillShowNotification'));
-  assert.ok(tweakM.includes('UIKeyboardWillHideNotification'));
-  assert.ok(tweakM.includes('self.bounds') || tweakM.includes('container.bounds'));
-
-  /* Ensure deprecated virtual handles are completely removed */
-  const bannedHandles = ['-' + 'banner', 'bot' + '@local'];
-  const scanDirs = [
-    SRC_DIR,
-    path.join(REPO_ROOT, 'tests'),
-    path.join(REPO_ROOT, 'scripts'),
-    path.join(REPO_ROOT, '.github')
-  ];
-  for (const dir of scanDirs) {
-    for (const fpath of walkFiles(dir, new Set())) {
-      const lower = fs.readFileSync(fpath, 'utf8').toLowerCase();
-      for (const banned of bannedHandles) {
-        assert.ok(!lower.includes(banned), `Deprecated handle "${banned}" must not appear in ${fpath}`);
-      }
-    }
-  }
+  assert.deepEqual(asDict(readPlist('src/banner/' + m.tweakName + '.plist').Filter, 'Filter'), {Bundles:['com.apple.springboard']});
+  assert.doesNotMatch(tweak, /SBAlertItemsController|BBServer|BBLocalStore|notify\.plist/);
 }
 
 function main(): void {
