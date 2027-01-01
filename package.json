@@ -1,7 +1,7 @@
 {
-  "name": "airimessage7",
+  "name": "AirBanner7",
   "version": "1.0.0",
-  "description": "Headless iOS 7 iPad Air iMessage activation bridge, bottom banner hijack, and sequential bulletin daemon",
+  "description": "iOS 7 notification banners config",
   "private": true,
   "type": "module",
   "engines": {
@@ -17,6 +17,6 @@
     "install:ios7": "node scripts/install-ipa-deb.ts",
     "uninstall:ios7": "node scripts/uninstall-ipa-deb.ts",
     "typecheck": "tsc --noEmit",
-    "clean": "node -e \"import('node:fs').then(fs=>{fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('/tmp/airimessage7_tests',{recursive:true,force:true});fs.rmSync('/tmp/imagent_bridge_tests',{recursive:true,force:true});})\""
+    "clean": "node -e \"import('node:fs').then(fs=>{fs.rmSync('dist',{recursive:true,force:true});fs.rmSync('/tmp/airbanner7_tests',{recursive:true,force:true});})\""
   }
 }

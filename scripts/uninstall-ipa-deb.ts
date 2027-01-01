@@ -34,7 +34,7 @@ async function uninstall(args: string[]): Promise<void> {
       throw new Error('IPA removal was not confirmed: ' + output);
     }
   }
-  console.log('Removed AirImessage7 (' + mode + '). Restart SpringBoard after removing the DEB.');
+  console.log('Removed AirBanner7 (' + mode + '). Restart SpringBoard after removing the DEB.');
 }
 
 uninstall(process.argv.slice(2)).catch(error => {

@@ -1,11 +1,9 @@
-Package: com.local.airimessage7
-Name: AirImessage7
+Package: com.local.airbanner7
+Name: AirBanner7
 Depends: mobilesubstrate
-Conflicts: com.local.imagentbridge
-Replaces: com.local.imagentbridge
 Version: 1.0.0
 Architecture: iphoneos-arm
-Description: Headless iOS 7 iPad Air iMessage activation bridge, bottom banner hijack, and sequential bulletin daemon.
-Maintainer: AirImessage7
-Author: AirImessage7
+Description: iOS 7 notification banners config
+Maintainer: AirBanner7
+Author: AirBanner7
 Section: Tweaks

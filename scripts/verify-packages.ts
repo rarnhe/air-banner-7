@@ -8,15 +8,14 @@ import zlib from 'node:zlib';
 
 const REPO_ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DIST_DIR = path.join(REPO_ROOT, 'dist');
-const IPA_PATH = path.join(DIST_DIR, 'AirImessage7.ipa');
-const DEB_PATH = path.join(DIST_DIR, 'com.local.airimessage7_1.0.0_iphoneos-arm.deb');
+const IPA_PATH = path.join(DIST_DIR, 'AirBanner7.ipa');
+const DEB_PATH = path.join(DIST_DIR, 'com.local.airbanner7_1.0.0_iphoneos-arm.deb');
 const INSTALL_SCRIPT_PATH = path.join(DIST_DIR, 'install-ipa-deb.ts');
 
 const MH_MAGIC_64 = 0xfeedfacf;
 const CPU_TYPE_ARM64 = 0x0100000c;
 const MH_EXECUTE = 0x2;
 const MH_DYLIB = 0x6;
-const MH_BUNDLE = 0x8;
 const LC_VERSION_MIN_IPHONEOS = 0x25;
 const LC_BUILD_VERSION = 0x32;
 
@@ -331,24 +330,26 @@ function verifyIpa(): void {
   const zipBuf = fs.readFileSync(IPA_PATH);
   const entries = parseZipCentralDirectory(zipBuf);
 
-  const hasAppPrefix = Array.from(entries.keys()).some((name) => name.startsWith('Payload/AirImessage7.app/'));
-  assert.ok(hasAppPrefix, 'Payload/AirImessage7.app directory missing inside IPA');
+  const hasAppPrefix = Array.from(entries.keys()).some((name) => name.startsWith('Payload/AirBanner7.app/'));
+  assert.ok(hasAppPrefix, 'Payload/AirBanner7.app directory missing inside IPA');
 
-  const exeBuf = readZipEntryBuffer(zipBuf, entries, 'Payload/AirImessage7.app/AirImessage7');
-  verifyArm64MachoBuffer(exeBuf, [MH_EXECUTE], 'AirImessage7.app/AirImessage7');
+  const exeBuf = readZipEntryBuffer(zipBuf, entries, 'Payload/AirBanner7.app/AirBanner7');
+  verifyArm64MachoBuffer(exeBuf, [MH_EXECUTE], 'AirBanner7.app/AirBanner7');
 
-  const infoBuf = readZipEntryBuffer(zipBuf, entries, 'Payload/AirImessage7.app/Info.plist');
-  const info = asDict(parsePlistXml(infoBuf.toString('utf8')), 'Payload/AirImessage7.app/Info.plist');
-  assert.equal(info.CFBundleIdentifier, 'com.local.airimessage7');
-  assert.equal(info.CFBundleExecutable, 'AirImessage7');
-  assert.equal(info.CFBundleName, 'AirImessage7');
-  assert.equal(info.CFBundleDisplayName, 'AirImessage7');
+  const infoBuf = readZipEntryBuffer(zipBuf, entries, 'Payload/AirBanner7.app/Info.plist');
+  const info = asDict(parsePlistXml(infoBuf.toString('utf8')), 'Payload/AirBanner7.app/Info.plist');
+  assert.equal(info.CFBundleIdentifier, 'com.local.airbanner7');
+  assert.equal(info.CFBundleExecutable, 'AirBanner7');
+  assert.equal(info.CFBundleName, 'AirBanner7');
+  assert.equal(info.CFBundleDisplayName, 'Air Banner');
   assert.equal(info.MinimumOSVersion, '7.0');
   assert.equal(info.UIApplicationExitsOnSuspend, true);
 
   for (const [iconName, expectedDim] of Object.entries(EXPECTED_ICONS)) {
-    const iconBuf = readZipEntryBuffer(zipBuf, entries, `Payload/AirImessage7.app/${iconName}`);
+    const iconBuf = readZipEntryBuffer(zipBuf, entries, `Payload/AirBanner7.app/${iconName}`);
     const dims = parsePngDimensions(iconBuf);
+    const source = fs.readFileSync(path.join(REPO_ROOT, "Resources", iconName));
+    assert.ok(iconBuf.equals(source), `IPA icon differs from Resources/${iconName}`);
     assert.deepEqual(dims, expectedDim, `${iconName}: expected ${expectedDim.join('x')}, got ${dims.join('x')}`);
   }
 
@@ -475,32 +476,16 @@ function verifyDeb(): void {
     assert.ok(fs.existsSync(prermFile), 'DEBIAN/prerm missing in DEB');
 
     const ctrlText = fs.readFileSync(controlFile, 'utf8');
-    assert.ok(ctrlText.includes('Package: com.local.airimessage7'), 'DEBIAN/control missing Package: com.local.airimessage7');
+    assert.ok(ctrlText.includes('Package: com.local.airbanner7'), 'DEBIAN/control missing Package: com.local.airbanner7');
     assert.ok(ctrlText.includes('Architecture: iphoneos-arm'), 'DEBIAN/control missing Architecture');
     assert.ok(ctrlText.includes('Depends: mobilesubstrate'), 'DEBIAN/control missing Depends');
-    assert.ok(ctrlText.includes('Conflicts: com.local.imagentbridge'), 'DEBIAN/control missing Conflicts: com.local.imagentbridge');
-    assert.ok(ctrlText.includes('Replaces: com.local.imagentbridge'), 'DEBIAN/control missing Replaces: com.local.imagentbridge');
 
     const postinstText = fs.readFileSync(postinstFile, 'utf8');
     assert.ok(postinstText.startsWith('#!/bin/sh'), 'DEBIAN/postinst must start with #!/bin/sh');
     assert.ok(postinstText.includes('export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"'), 'DEBIAN/postinst missing explicit PATH');
     assert.ok(!postinstText.includes('/bin/launchctl'), 'DEBIAN/postinst must not hardcode /bin/launchctl');
-    assert.ok(postinstText.includes('com.local.messagebulletindaemon.plist'), 'DEBIAN/postinst missing legacy LaunchDaemon cleanup');
-    assert.ok(postinstText.includes('message_bulletin_daemon'), 'DEBIAN/postinst missing legacy daemon cleanup');
-    assert.ok(postinstText.includes('ImagentTweak.dylib'), 'DEBIAN/postinst missing legacy ImagentTweak cleanup');
-    assert.ok(postinstText.includes('ImagentMessage.dylib'), 'DEBIAN/postinst missing legacy ImagentMessage cleanup');
-    assert.ok(postinstText.includes('MessageBulletin.bundle'), 'DEBIAN/postinst missing legacy MessageBulletin.bundle cleanup');
-    assert.ok(postinstText.includes('/var/mobile/MessageBridge/.state'), 'DEBIAN/postinst missing legacy .state migration');
-    assert.ok(postinstText.includes('rm -rf /var/mobile/MessageBridge'), 'DEBIAN/postinst missing legacy MessageBridge dir cleanup');
-    assert.ok(postinstText.includes('/var/mobile/Library/AirImessage7/state'), 'DEBIAN/postinst missing /var/mobile/Library/AirImessage7/state initialization');
-    assert.ok(
-      postinstText.includes('mv -f /var/mobile/Library/AirImessage7/banner.plist /var/mobile/Library/AirImessage7/banner.plist.bak'),
-      'DEBIAN/postinst missing legacy banner.plist -> banner.plist.bak backup cleanup'
-    );
-    assert.ok(!postinstText.includes('PLIST_EOF'), 'DEBIAN/postinst must no longer emit banner.plist');
-    assert.ok(!postinstText.includes('> /var/mobile/Library/AirImessage7/banner.plist'), 'DEBIAN/postinst must not write banner.plist');
-    assert.ok(!postinstText.includes('<key>banner</key>'), 'DEBIAN/postinst must not contain plist XML template');
-    assert.ok(postinstText.includes('/var/mobile/Library/AirImessage7/banner.json'), 'DEBIAN/postinst missing /var/mobile/Library/AirImessage7/banner.json initialization');
+    assert.ok(postinstText.includes('/var/mobile/Library/AirBanner7/state'), 'DEBIAN/postinst missing /var/mobile/Library/AirBanner7/state initialization');
+    assert.ok(postinstText.includes('/var/mobile/Library/AirBanner7/config.json'), 'DEBIAN/postinst missing /var/mobile/Library/AirBanner7/config.json initialization');
     const jsonMatch = /<<'JSON_EOF'\r?\n([\s\S]*?)\r?\nJSON_EOF/.exec(postinstText);
     assert.ok(jsonMatch, 'DEBIAN/postinst missing JSON_EOF heredoc');
     const defaultBannerJson = JSON.parse(jsonMatch[1]) as {
@@ -510,65 +495,46 @@ function verifyDeb(): void {
     assert.equal(defaultBannerJson.banner?.top_offset_ratio, 0.9);
     assert.equal(defaultBannerJson.banner?.show_title, false);
     assert.equal(defaultBannerJson.banner?.font_size, 15.0);
-    assert.equal(defaultBannerJson.apps?.['com.apple.MobileSMS']?.show_title, true);
+    assert.equal(defaultBannerJson.apps?.['com.apple.mobilecal']?.show_title, true);
     assert.equal(defaultBannerJson.apps?.['com.apple.mobileslideshow']?.font_size, 5);
     assert.ok(
-      postinstText.includes('chmod 0644 /var/mobile/Library/AirImessage7/state /var/mobile/Library/AirImessage7/banner.json'),
-      'DEBIAN/postinst missing 0644 permission for banner.json'
+      postinstText.includes('chmod 0644 /var/mobile/Library/AirBanner7/state /var/mobile/Library/AirBanner7/config.json'),
+      'DEBIAN/postinst missing 0644 permission for config.json'
     );
     assert.ok(postinstText.includes('chown root:wheel'), 'DEBIAN/postinst missing chown root:wheel');
-    assert.ok(postinstText.includes('chown -R root:wheel /System/Library/BulletinBoardPlugins/AirImessage7Bulletin.bundle'), 'DEBIAN/postinst missing bundle chown root:wheel');
-    assert.ok(postinstText.includes('launchctl load -w /Library/LaunchDaemons/com.airimessage7.daemon.plist'), 'DEBIAN/postinst missing LaunchDaemon load');
-    assert.ok(postinstText.includes('killall -9 imagent'), 'DEBIAN/postinst missing imagent restart');
-    assert.ok(postinstText.includes('killall -9 MobileSMS'), 'DEBIAN/postinst missing MobileSMS restart');
+    assert.ok(postinstText.includes('launchctl load -w /Library/LaunchDaemons/com.airbanner7.daemon.plist'), 'DEBIAN/postinst missing LaunchDaemon load');
     assert.ok(postinstText.includes('killall -9 SpringBoard'), 'DEBIAN/postinst missing SpringBoard restart');
 
     const prermText = fs.readFileSync(prermFile, 'utf8');
     assert.ok(prermText.startsWith('#!/bin/sh'), 'DEBIAN/prerm must start with #!/bin/sh');
     assert.ok(prermText.includes('export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"'), 'DEBIAN/prerm missing explicit PATH');
     assert.ok(!prermText.includes('/bin/launchctl'), 'DEBIAN/prerm must not hardcode /bin/launchctl');
-    assert.ok(prermText.includes('launchctl unload /Library/LaunchDaemons/com.airimessage7.daemon.plist'), 'DEBIAN/prerm missing LaunchDaemon unload');
+    assert.ok(prermText.includes('launchctl unload /Library/LaunchDaemons/com.airbanner7.daemon.plist'), 'DEBIAN/prerm missing LaunchDaemon unload');
 
     const dataModes = parseTarListingModes(dataListing);
-    assertArchiveMode(dataModes, './Library/MobileSubstrate/DynamicLibraries/AirImessage7IM.dylib', '-rwxr-xr-x');
-    assertArchiveMode(dataModes, './Library/MobileSubstrate/DynamicLibraries/AirImessage7IM.plist', '-rw-r--r--');
-    assertArchiveMode(dataModes, './Library/MobileSubstrate/DynamicLibraries/AirImessage7SpringBoard.dylib', '-rwxr-xr-x');
-    assertArchiveMode(dataModes, './Library/MobileSubstrate/DynamicLibraries/AirImessage7SpringBoard.plist', '-rw-r--r--');
-    assertArchiveMode(dataModes, './System/Library/BulletinBoardPlugins/AirImessage7Bulletin.bundle/AirImessage7Bulletin', '-rwxr-xr-x');
-    assertArchiveMode(dataModes, './System/Library/BulletinBoardPlugins/AirImessage7Bulletin.bundle/Info.plist', '-rw-r--r--');
-    assertArchiveMode(dataModes, './usr/local/bin/airimessage7d', '-rwxr-xr-x');
-    assertArchiveMode(dataModes, './Library/LaunchDaemons/com.airimessage7.daemon.plist', '-rw-r--r--');
+    // The four mandatory entries below must be the entire non-directory payload.
+    const payload = [...dataModes].filter(([, mode]) => !mode.startsWith('d'));
+    assert.equal(payload.length, 4, 'Unexpected DEB payload: ' + payload.map(([name]) => name).join(', '));
+    assertArchiveMode(dataModes, './Library/MobileSubstrate/DynamicLibraries/AirBanner7.dylib', '-rwxr-xr-x');
+    assertArchiveMode(dataModes, './Library/MobileSubstrate/DynamicLibraries/AirBanner7.plist', '-rw-r--r--');
+    assertArchiveMode(dataModes, './usr/local/bin/airbanner7d', '-rwxr-xr-x');
+    assertArchiveMode(dataModes, './Library/LaunchDaemons/com.airbanner7.daemon.plist', '-rw-r--r--');
 
-    const msgDylib = path.join(dataDir, 'Library', 'MobileSubstrate', 'DynamicLibraries', 'AirImessage7IM.dylib');
-    const msgPlist = path.join(dataDir, 'Library', 'MobileSubstrate', 'DynamicLibraries', 'AirImessage7IM.plist');
-    const tweakDylib = path.join(dataDir, 'Library', 'MobileSubstrate', 'DynamicLibraries', 'AirImessage7SpringBoard.dylib');
-    const tweakPlist = path.join(dataDir, 'Library', 'MobileSubstrate', 'DynamicLibraries', 'AirImessage7SpringBoard.plist');
-    const bbBin = path.join(dataDir, 'System', 'Library', 'BulletinBoardPlugins', 'AirImessage7Bulletin.bundle', 'AirImessage7Bulletin');
-    const bbPlist = path.join(dataDir, 'System', 'Library', 'BulletinBoardPlugins', 'AirImessage7Bulletin.bundle', 'Info.plist');
-    const daemonBin = path.join(dataDir, 'usr', 'local', 'bin', 'airimessage7d');
-    const ldPlist = path.join(dataDir, 'Library', 'LaunchDaemons', 'com.airimessage7.daemon.plist');
+    const tweakDylib = path.join(dataDir, 'Library', 'MobileSubstrate', 'DynamicLibraries', 'AirBanner7.dylib');
+    const tweakPlist = path.join(dataDir, 'Library', 'MobileSubstrate', 'DynamicLibraries', 'AirBanner7.plist');
+    const daemonBin = path.join(dataDir, 'usr', 'local', 'bin', 'airbanner7d');
+    const ldPlist = path.join(dataDir, 'Library', 'LaunchDaemons', 'com.airbanner7.daemon.plist');
 
-    verifyArm64MachoBuffer(fs.readFileSync(msgDylib), [MH_DYLIB], 'AirImessage7IM.dylib');
-    verifyArm64MachoBuffer(fs.readFileSync(tweakDylib), [MH_DYLIB], 'AirImessage7SpringBoard.dylib');
-    verifyArm64MachoBuffer(fs.readFileSync(bbBin), [MH_BUNDLE, MH_DYLIB], 'AirImessage7Bulletin.bundle/AirImessage7Bulletin');
-    verifyArm64MachoBuffer(fs.readFileSync(daemonBin), [MH_EXECUTE], 'usr/local/bin/airimessage7d');
+    verifyArm64MachoBuffer(fs.readFileSync(tweakDylib), [MH_DYLIB], 'AirBanner7.dylib');
+    verifyArm64MachoBuffer(fs.readFileSync(daemonBin), [MH_EXECUTE], 'usr/local/bin/airbanner7d');
 
-    const mp = asDict(parsePlistXml(fs.readFileSync(msgPlist, 'utf8')), 'AirImessage7IM.plist');
-    const mpFilter = asDict(mp.Filter, 'AirImessage7IM.plist Filter');
-    assert.ok(Array.isArray(mpFilter.Executables) && mpFilter.Executables.includes('MobileSMS'));
-    assert.ok(Array.isArray(mpFilter.Executables) && mpFilter.Executables.includes('imagent'));
-
-    const tp = asDict(parsePlistXml(fs.readFileSync(tweakPlist, 'utf8')), 'AirImessage7SpringBoard.plist');
-    const tpFilter = asDict(tp.Filter, 'AirImessage7SpringBoard.plist Filter');
+    const tp = asDict(parsePlistXml(fs.readFileSync(tweakPlist, 'utf8')), 'AirBanner7.plist');
+    const tpFilter = asDict(tp.Filter, 'AirBanner7.plist Filter');
     assert.ok(Array.isArray(tpFilter.Bundles) && tpFilter.Bundles.includes('com.apple.springboard'));
 
-    const bp = asDict(parsePlistXml(fs.readFileSync(bbPlist, 'utf8')), 'AirImessage7Bulletin.bundle/Info.plist');
-    assert.equal(bp.CFBundleIdentifier, 'com.local.airimessage7.bulletin');
-    assert.equal(bp.NSPrincipalClass, 'AirImessage7BulletinDataProvider');
-
-    const lp = asDict(parsePlistXml(fs.readFileSync(ldPlist, 'utf8')), 'com.airimessage7.daemon.plist');
-    assert.equal(lp.Label, 'com.airimessage7.daemon');
-    assert.deepEqual(lp.ProgramArguments, ['/usr/local/bin/airimessage7d']);
+    const lp = asDict(parsePlistXml(fs.readFileSync(ldPlist, 'utf8')), 'com.airbanner7.daemon.plist');
+    assert.equal(lp.Label, 'com.airbanner7.daemon');
+    assert.deepEqual(lp.ProgramArguments, ['/usr/local/bin/airbanner7d']);
     assert.equal(lp.RunAtLoad, true);
     assert.equal(lp.KeepAlive, true);
 
@@ -618,16 +584,10 @@ function verifyDistInstaller(): void {
 
   assert.ok(fs.existsSync(INSTALL_SCRIPT_PATH) && fs.statSync(INSTALL_SCRIPT_PATH).isFile(), `Missing USB installer at ${INSTALL_SCRIPT_PATH}`);
   const installerText = fs.readFileSync(INSTALL_SCRIPT_PATH, 'utf8');
-  assert.ok(installerText.includes('AirImessage7.ipa'), 'install-ipa-deb.ts must reference AirImessage7.ipa');
-  assert.ok(installerText.includes('com.local.airimessage7_1.0.0_iphoneos-arm.deb'), 'install-ipa-deb.ts must reference com.local.airimessage7_1.0.0_iphoneos-arm.deb');
-  assert.ok(installerText.includes("const DEB_PACKAGE_ID = 'com.local.airimessage7'"), 'install-ipa-deb.ts must verify com.local.airimessage7');
-  assert.ok(installerText.includes("const DAEMON_LABEL = 'com.airimessage7.daemon'"), 'install-ipa-deb.ts must check com.airimessage7.daemon');
-  assert.ok(installerText.includes("const LEGACY_IPA_BUNDLE_ID = 'com.local.imagentbridge'"), 'install-ipa-deb.ts must define LEGACY_IPA_BUNDLE_ID');
-  assert.ok(installerText.includes("'-U', LEGACY_IPA_BUNDLE_ID"), 'install-ipa-deb.ts must uninstall legacy IPA before installing AirImessage7.ipa');
-  const legacyAppMatches = installerText.match(/com\.local\.imagentbridge(?!daemon)/g) ?? [];
-  assert.equal(legacyAppMatches.length, 1, 'install-ipa-deb.ts may only reference com.local.imagentbridge once for legacy IPA uninstall');
-  assert.ok(!installerText.includes('com.local.messagebulletindaemon'), 'install-ipa-deb.ts must not reference legacy com.local.messagebulletindaemon');
-  assert.ok(!installerText.includes('com.local.imagentbridgedaemon'), 'install-ipa-deb.ts must not contain typo com.local.imagentbridgedaemon');
+  assert.ok(installerText.includes('AirBanner7.ipa'), 'install-ipa-deb.ts must reference AirBanner7.ipa');
+  assert.ok(installerText.includes('com.local.airbanner7_1.0.0_iphoneos-arm.deb'), 'install-ipa-deb.ts must reference com.local.airbanner7_1.0.0_iphoneos-arm.deb');
+  assert.ok(installerText.includes("const DEB_PACKAGE_ID = 'com.local.airbanner7'"), 'install-ipa-deb.ts must verify com.local.airbanner7');
+  assert.ok(installerText.includes("const DAEMON_LABEL = 'com.airbanner7.daemon'"), 'install-ipa-deb.ts must check com.airbanner7.daemon');
   assert.ok(installerText.includes('export PATH="/usr/sbin:/usr/bin:/sbin:/bin:$PATH"'), 'install-ipa-deb.ts must set explicit PATH for launchctl/dpkg');
   assert.ok(installerText.includes('libimobiledevice.1.2.1-r1122-win-x64'), 'install-ipa-deb.ts must support libimobiledevice.1.2.1-r1122-win-x64 lookup');
   assert.ok(installerText.includes('HostKeyAlgorithms=+ssh-rsa'), 'install-ipa-deb.ts must pass HostKeyAlgorithms=+ssh-rsa for iOS 7 OpenSSH');
